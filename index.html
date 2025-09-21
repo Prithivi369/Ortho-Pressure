@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpinalAlign | Live Demo Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{
+          --bg:#f6f8fb; --card:#ffffff; --accent:#0ea5a4; --muted:#6b7280;
+        }
+        *{box-sizing:border-box}
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .solution-container {
+            font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial; 
+            background: var(--bg); 
+            padding: 20px; 
+            color: #0f172a;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+        .solution-container h1, .solution-container h3, .solution-container h4 {font-weight: 700;}
+        .solution-container h1{font-size:20px;margin:0}
+        .controls{display:flex;gap:8px;align-items:center}
+        .button{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer; font-weight: 500;}
+        .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 8px 20px rgba(16,24,40,0.06); text-align: left;}
+        .grid{display:grid; grid-template-columns: 1fr; gap:16px;}
+        @media (min-width: 1024px) {
+            .grid { grid-template-columns: 320px 1fr; }
+        }
+        .small{font-size:13px;color:var(--muted)}
+        .actions{display:flex;flex-direction:column;gap:8px;}
+        textarea {font-family:inherit;padding:6px;border-radius:8px;border:1px solid #e6e9ef; width: 100%;}
+        .placeholder{color:#94a3b8}
+        .metrics{margin-top:12px}
+        .chart-card{height:180px}
+        .section-active {
+            color: #2563eb;
+            font-weight: 600;
+        }
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .small-button {
+            padding: 6px 8px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+        }
+        .ai-button {
+            background-color: #4f46e5;
+            width: 100%;
+        }
+        .gemini-output {
+             padding: 12px;
+             background-color: #eef2ff;
+             border-radius: 8px;
+             min-height: 100px;
+             color: var(--dark-text);
+             font-size: 14px;
+             white-space: pre-wrap;
+             display: flex;
+             align-items: center;
+             justify-content: center;
+        }
+        .torso-sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 80px);
+            gap: 12px;
+            margin-top: 1rem;
+        }
+        .torso-sensor-cell {
+            width: 80px;
+            height: 80px;
+            background-color: #f1f5f9; /* slate-200 */
+            border-radius: 50%; /* Changed to make circles */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .torso-sensor-cell .sensor-id {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #64748b; /* slate-500 */
+        }
+        .connection-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-connected { background-color: #dcfce7; color: #166534; }
+        .status-connecting { background-color: #fef3c7; color: #92400e; }
+        .status-disconnected { background-color: #fecaca; color: #991b1b; }
+        .status-error { background-color: #fecaca; color: #991b1b; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header id="header" class="bg-slate-50/80 backdrop-blur-lg fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-blue-600">SpinalAlign</span>
+                </div>
+                <nav class="hidden md:flex space-x-8">
+                    <a href="#problem" class="nav-link text-gray-500 hover:text-blue-600 transition">The Problem</a>
+                    <a href="#solution" class="nav-link text-gray-500 hover:text-blue-600 transition">The Solution</a>
+                    <a href="#live-demo" class="nav-link text-gray-500 hover:text-blue-600 transition">Live Demo</a>
+                    <a href="#benefits" class="nav-link text-gray-500 hover:text-blue-600 transition">Benefits</a>
+                    <a href="#roadmap" class="nav-link text-gray-500 hover:text-blue-600 transition">Roadmap</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="hero" class="pt-24 pb-12 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h1 class="text-4xl md:text-6xl font-extrabold text-slate-800 leading-tight">
+                    Optimizing Spinal Orthotics with <span class="text-blue-600">Live Pressure Data</span>
+                </h1>
+                <p class="mt-6 max-w-3xl mx-auto text-lg text-slate-600">
+                    Our system provides clinicians with a powerful dashboard for real-time monitoring of spinal brace pressure, enabling precise adjustments for better comfort and treatment outcomes.
+                </p>
+                <div class="mt-8">
+                    <a href="#live-demo" class="bg-blue-600 text-white font-semibold px-8 py-3 rounded-lg shadow-lg hover:bg-blue-700 transition transform hover:scale-105">Launch Demo Dashboard</a>
+                </div>
+            </div>
+        </section>
+
+        <section id="problem" class="py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold text-slate-800">The Challenge in Spinal Brace Fitting</h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-slate-600">Fitting spinal orthotics is a complex process that often relies on static measurements and subjective patient feedback. This can lead to discomfort, pressure sores, and reduced effectiveness of the treatment.</p>
+                </div>
+                <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-white p-8 rounded-xl shadow-md border border-slate-100">
+                        <h3 class="text-xl font-semibold text-slate-700">Invisible Pressure Points</h3>
+                        <p class="mt-2 text-slate-500">Clinicians cannot see where a brace is exerting excessive pressure, leading to a trial-and-error adjustment process that is inefficient and uncomfortable for the patient.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-xl shadow-md border border-slate-100">
+                        <h3 class="text-xl font-semibold text-slate-700">Lack of Dynamic Data</h3>
+                        <p class="mt-2 text-slate-500">A brace that fits well when the patient is standing may cause issues when they sit or bend. Static fitting methods fail to account for these dynamic pressure changes.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-xl shadow-md border border-slate-100">
+                        <h3 class="text-xl font-semibold text-slate-700">Patient Non-Compliance</h3>
+                        <p class="mt-2 text-slate-500">Discomfort is a primary reason why patients, especially adolescents with scoliosis, do not wear their brace as prescribed, which can severely impact treatment outcomes.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="solution" class="py-20 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold text-slate-800">An Integrated Hardware & Software Solution</h2>
+                    <p class="mt-4 max-w-3xl mx-auto text-slate-600">We've combined our custom-developed, flexible pressure sensors with a powerful, intuitive software dashboard to give clinicians a complete picture of orthotic performance.</p>
+                </div>
+                <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-slate-50 p-8 rounded-xl border border-slate-200">
+                        <h3 class="text-2xl font-bold text-blue-600">Cost-Effective Sensor Array</h3>
+                        <p class="mt-4 text-slate-600">Our core innovation is a thin, flexible sensor mat that can be easily integrated into any new or existing spinal brace. It's designed from the ground up to be durable, reliable, and significantly more affordable than existing medical-grade pressure mapping systems.</p>
+                    </div>
+                    <div class="bg-slate-50 p-8 rounded-xl border border-slate-200">
+                         <h3 class="text-2xl font-bold text-blue-600">Intuitive Clinician Dashboard</h3>
+                        <p class="mt-4 text-slate-600">The sensor data streams in real-time to our software dashboard, which you can try in the next section. It features a live heatmap, data logging, and AI-powered insights, all designed for ease of use in a busy clinical environment.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="live-demo" class="py-20 bg-slate-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                 <div class="text-center">
+                    <h2 class="text-3xl font-bold text-slate-800">Live Demonstration Dashboard</h2>
+                    <p class="mt-4 max-w-3xl mx-auto text-slate-600">This dashboard connects to our backend system for real-time pressure monitoring. Click "Connect" to establish connection with the hardware sensor system through our backend server.</p>
+                </div>
+                
+                <div class="mt-12 solution-container">
+                    <div class="header">
+                        <h1>SpinalAlign — Live Dashboard</h1>
+                        <div class="controls">
+                          <div id="connectionStatus" class="connection-status status-disconnected">Disconnected</div>
+                          <button id="connectBtn" class="button">Connect to Backend</button>
+                        </div>
+                      </div>
+                    
+                      <div class="grid">
+                        <!-- Left Control Panel -->
+                        <div class="card flex flex-col gap-4">
+                          <div>
+                            <h3>Session</h3>
+                            <p class="small" id="patientInfo">Patient: <span id="patientName">Not Started</span><br>Session: <span id="sessionTime">—</span></p>
+                            <p class="small">Data Source: <span id="dataSource">—</span></p>
+                          </div>
+                    
+                          <div class="metrics">
+                            <h4>Live Metrics</h4>
+                            <p>Peak Pressure: <strong id="peakPressure">0</strong> kPa</p>
+                            <p>Avg Pressure: <strong id="avgPressure">0</strong> kPa</p>
+                            <p>Total Force: <strong id="totalForce">0</strong></p>
+                            <p class="small">Last Update: <span id="lastUpdate">—</span></p>
+                          </div>
+                    
+                          <div class="actions">
+                            <h4>Session Management</h4>
+                            <div class="action-buttons">
+                                <button id="startSessionBtn" class="button small-button" disabled>Start Session</button>
+                                <button id="endSessionBtn" class="button small-button" style="background:#ef4444" disabled>End Session</button>
+                                <button id="exportCsvBtn" class="button small-button" disabled>Export Data</button>
+                            </div>
+                          </div>
+                          
+                          <div class="flex flex-col gap-4">
+                            <div>
+                                <h4>✨ AI-Powered Insights</h4>
+                                <div class="actions">
+                                    <button id="btnGenerateSummary" class="button ai-button" disabled>Generate Clinical Summary</button>
+                                    <button id="btnSuggestAdjustments" class="button ai-button" disabled>Suggest Brace Adjustments</button>
+                                </div>
+                                <div id="gemini-output" class="gemini-output placeholder">
+                                    AI analysis will appear here...
+                                </div>
+                            </div>
+                          
+                            <div>
+                                <h4>Clinical Notes</h4>
+                                <textarea id="clinicianNotes" placeholder="Add your clinical observations..."></textarea>
+                            </div>
+                          </div>
+                        </div>
+                    
+                        <!-- Right Visualization Area -->
+                        <div class="flex flex-col gap-4">
+                          <div class="card flex-grow flex flex-col items-center justify-center">
+                            <h3 class="text-center mb-4">Live Torso Pressure Model</h3>
+                            <div id="torso-model-container">
+                                <!-- Sensor grid will be generated by JS here -->
+                            </div>
+                            <p class="small text-center mt-4">Red = higher pressure | Gray = no connection</p>
+                          </div>
+                    
+                          <div class="card">
+                              <h4 class="text-center">Rolling Total Force</h4>
+                              <div class="chart-card">
+                                <canvas id="forceChart"></canvas>
+                              </div>
+                          </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="benefits" class="py-20 bg-white">
+             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold text-slate-800">Key Features & Benefits</h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-slate-600">Our solution offers significant advantages over traditional brace fitting methods, empowering clinicians and improving patient care.</p>
+                </div>
+                <div class="mt-12">
+                    <div class="max-w-4xl mx-auto">
+                        <div class="chart-container h-96 w-full">
+                           <canvas id="comparisonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="roadmap" class="py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold text-slate-800">Project Roadmap</h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-slate-600">We have a clear, phased plan to bring SpinalAlign from concept to clinical reality.</p>
+                </div>
+                <div class="mt-16">
+                    <div class="relative wrap overflow-hidden p-10 h-full">
+                        <div class="border-2-2 absolute border-opacity-20 border-gray-700 h-full border" style="left: 50%"></div>
+                        <div class="mb-8 flex justify-between items-center w-full right-timeline"><div class="order-1 w-5/12"></div><div class="z-20 flex items-center order-1 bg-blue-500 shadow-xl w-8 h-8 rounded-full"><h1 class="mx-auto font-semibold text-lg text-white">1</h1></div><div class="order-1 bg-blue-100 rounded-lg shadow-xl w-5/12 px-6 py-4"><h3 class="mb-3 font-bold text-blue-800 text-xl">Phase 1: R&D and Sensor Dev</h3><p class="text-sm leading-snug tracking-wide text-blue-700 text-opacity-100">Development of our proprietary, cost-effective pressure sensor material and design for integration into spinal braces.</p></div></div>
+                        <div class="mb-8 flex justify-between flex-row-reverse items-center w-full left-timeline"><div class="order-1 w-5/12"></div><div class="z-20 flex items-center order-1 bg-blue-500 shadow-xl w-8 h-8 rounded-full"><h1 class="mx-auto text-white font-semibold text-lg">2</h1></div><div class="order-1 bg-slate-100 rounded-lg shadow-xl w-5/12 px-6 py-4"><h3 class="mb-3 font-bold text-slate-800 text-xl">Phase 2: Dashboard & Integration</h3><p class="text-sm leading-snug tracking-wide text-slate-700 text-opacity-100">Software development for the real-time clinician dashboard. Integration of sensor hardware with the software application.</p></div></div>
+                        <div class="mb-8 flex justify-between items-center w-full right-timeline"><div class="order-1 w-5/12"></div><div class="z-20 flex items-center order-1 bg-blue-500 shadow-xl w-8 h-8 rounded-full"><h1 class="mx-auto font-semibold text-lg text-white">3</h1></div><div class="order-1 bg-blue-100 rounded-lg shadow-xl w-5/12 px-6 py-4"><h3 class="mb-3 font-bold text-blue-800 text-xl">Phase 3: Clinical Trials</h3><p class="text-sm leading-snug tracking-wide text-blue-700 text-opacity-100">Partnering with orthotists to test the device with patients. Gathering feedback to refine both hardware and software.</p></div></div>
+                        <div class="mb-8 flex justify-between flex-row-reverse items-center w-full left-timeline"><div class="order-1 w-5/12"></div><div class="z-20 flex items-center order-1 bg-blue-500 shadow-xl w-8 h-8 rounded-full"><h1 class="mx-auto text-white font-semibold text-lg">4</h1></div><div class="order-1 bg-slate-100 rounded-lg shadow-xl w-5/12 px-6 py-4"><h3 class="mb-3 font-bold text-slate-800 text-xl">Phase 4: Commercial Launch</h3><p class="text-sm leading-snug tracking-wide text-slate-700 text-opacity-100">Finalizing production design, obtaining necessary certifications, and launching the product to the wider clinical market.</p></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-800 text-white py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p>&copy; 2025 SpinalAlign. All rights reserved. A conceptual project.</p>
+        </div>
+    </footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const header = document.getElementById('header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) header.classList.add('shadow-md'); else header.classList.remove('shadow-md');
+        });
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const sections = document.querySelectorAll('main section');
+        const sectionObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    navLinks.forEach(link => {
+                        link.classList.remove('section-active');
+                        if (link.getAttribute('href') === `#${id}`) {
+                            link.classList.add('section-active');
+                        }
+                    });
+                }
+            });
+        }, { threshold: 0.4 });
+        sections.forEach(section => sectionObserver.observe(section));
+
+        function initComparisonChart() {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            new Chart(ctx, { type: 'bar', data: { labels: ['Cost-Effectiveness', 'Real-Time Data', 'Dynamic Fitting', 'Setup Time'], datasets: [ { label: 'SpinalAlign Solution', data: [90, 95, 85, 80], backgroundColor: 'rgba(37, 99, 235, 0.8)' }, { label: 'Traditional Casting/Scanning', data: [40, 10, 15, 30], backgroundColor: 'rgba(100, 116, 139, 0.7)' } ] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, max: 100, ticks: { callback: function(value) { return value + "%" } } } }, plugins: { title: { display: true, text: 'SpinalAlign vs. Traditional Fitting Methods', font: { size: 18, family: 'Inter' } }, tooltip: { callbacks: { label: function(context) { return (context.dataset.label || '') + ': ' + context.parsed.x + '% score'; } } } } }
+            });
+        }
+        initComparisonChart();
+        
+        // --- Backend Integration Logic ---
+        const SENSOR_COUNT = 16;
+        let sensors = new Array(SENSOR_COUNT).fill(0);
+        let websocket = null;
+        let currentSession = null;
+        let isConnected = false;
+        
+        // Backend configuration
+        const BACKEND_URL = 'localhost:8000'; // Change this to your backend URL
+        const WS_URL = `ws://${BACKEND_URL}/ws/sensor-stream`;
+        const API_BASE = `http://${BACKEND_URL}/api`;
+
+        // UI Elements
+        const connectBtn = document.getElementById('connectBtn');
+        const startSessionBtn = document.getElementById('startSessionBtn');
+        const endSessionBtn = document.getElementById('endSessionBtn');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const connectionStatus = document.getElementById('connectionStatus');
+        
+        const peakPressureEl = document.getElementById('peakPressure');
+        const avgPressureEl = document.getElementById('avgPressure');
+        const totalForceEl = document.getElementById('totalForce');
+        const sessionTimeEl = document.getElementById('sessionTime');
+        const patientNameEl = document.getElementById('patientName');
+        const dataSourceEl = document.getElementById('dataSource');
+        const lastUpdateEl = document.getElementById('lastUpdate');
+        
+        const btnGenerateSummary = document.getElementById('btnGenerateSummary');
+        const btnSuggestAdjustments = document.getElementById('btnSuggestAdjustments');
+        const geminiOutput = document.getElementById('gemini-output');
+        const torsoModelContainer = document.getElementById('torso-model-container');
+
+        // --- Create the Torso Sensor Grid ---
+        function createTorsoGrid() {
+            const grid = document.createElement('div');
+            grid.className = 'torso-sensor-grid';
+            for (let i = 0; i < SENSOR_COUNT; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'torso-sensor-cell';
+                cell.id = `torso-cell-${i}`;
+                cell.innerHTML = `<span>0</span><span class="sensor-id">#${i+1}</span>`;
+                grid.appendChild(cell);
+            }
+            torsoModelContainer.innerHTML = ''; 
+            torsoModelContainer.appendChild(grid);
+        }
+        createTorsoGrid();
+
+        // --- WebSocket Connection Management ---
+        function updateConnectionStatus(status, message = '') {
+            const statusEl = connectionStatus;
+            statusEl.className = 'connection-status';
+            
+            switch(status) {
+                case 'connected':
+                    statusEl.classList.add('status-connected');
+                    statusEl.textContent = 'Connected';
+                    connectBtn.textContent = 'Disconnect';
+                    connectBtn.style.background = '#ef4444';
+                    startSessionBtn.disabled = false;
+                    break;
+                case 'connecting':
+                    statusEl.classList.add('status-connecting');
+                    statusEl.textContent = 'Connecting...';
+                    connectBtn.disabled = true;
+                    break;
+                case 'disconnected':
+                    statusEl.classList.add('status-disconnected');
+                    statusEl.textContent = 'Disconnected';
+                    connectBtn.textContent = 'Connect to Backend';
+                    connectBtn.style.background = '';
+                    connectBtn.disabled = false;
+                    startSessionBtn.disabled = true;
+                    endSessionBtn.disabled = true;
+                    exportCsvBtn.disabled = true;
+                    btnGenerateSummary.disabled = true;
+                    btnSuggestAdjustments.disabled = true;
+                    resetSensorGrid();
+                    break;
+                case 'error':
+                    statusEl.classList.add('status-error');
+                    statusEl.textContent = `Error: ${message}`;
+                    connectBtn.disabled = false;
+                    break;
+            }
+        }
+
+        function connectToBackend() {
+            updateConnectionStatus('connecting');
+            
+            websocket = new WebSocket(WS_URL);
+            
+            websocket.onopen = function(event) {
+                console.log('WebSocket connected to backend');
+                isConnected = true;
+                updateConnectionStatus('connected');
+            };
+            
+            websocket.onmessage = function(event) {
+                try {
+                    const message = JSON.parse(event.data);
+                    handleBackendMessage(message);
+                } catch (error) {
+                    console.error('Error parsing WebSocket message:', error);
+                }
+            };
+            
+            websocket.onclose = function(event) {
+                console.log('WebSocket connection closed');
+                isConnected = false;
+                websocket = null;
+                updateConnectionStatus('disconnected');
+            };
+            
+            websocket.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                updateConnectionStatus('error', 'Connection failed');
+            };
+        }
+
+        function disconnectFromBackend() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+            isConnected = false;
+            updateConnectionStatus('disconnected');
+        }
+
+        function handleBackendMessage(message) {
+            switch(message.type) {
+                case 'sensor_frame':
+                    handleSensorData(message.data);
+                    break;
+                case 'session_started':
+                    handleSessionStarted(message.data);
+                    break;
+                case 'session_ended':
+                    handleSessionEnded(message.data);
+                    break;
+                case 'error':
+                    console.error('Backend error:', message.message);
+                    break;
+                default:
+                    console.log('Unknown message type:', message.type);
+            }
+        }
+
+        function handleSensorData(data) {
+            if (!data.sensors || data.sensors.length !== SENSOR_COUNT) {
+                console.error('Invalid sensor data received');
+                return;
+            }
+            
+            sensors = data.sensors;
+            
+            // Update metrics
+            peakPressureEl.textContent = Math.round(data.peak_pressure || 0);
+            avgPressureEl.textContent = Math.round(data.avg_pressure || 0);
+            totalForceEl.textContent = Math.round(data.total_force || 0);
+            lastUpdateEl.textContent = new Date().toLocaleTimeString();
+            
+            // Update data source
+            dataSourceEl.textContent = data.is_demo ? 'Demo Mode' : 'Hardware';
+            
+            // Update torso visualization
+            updateTorsoVisualization(sensors);
+            
+            // Add to chart
+            addToChart(Date.now(), data.total_force || 0);
+            
+            // Enable AI buttons if we have data
+            btnGenerateSummary.disabled = false;
+            btnSuggestAdjustments.disabled = false;
+        }
+
+        function updateTorsoVisualization(sensorValues) {
+            for (let i = 0; i < SENSOR_COUNT; i++) {
+                const cell = document.getElementById(`torso-cell-${i}`);
+                if (cell) {
+                    const pressure = sensorValues[i] || 0;
+                    cell.querySelector('span:first-child').textContent = Math.round(pressure);
+                    
+                    // Color mapping based on pressure
+                    const alpha = Math.min(0.95, pressure / 80);
+                    cell.style.backgroundColor = `rgba(239, 68, 68, ${alpha})`; // red-500
+                    cell.style.color = (pressure > 40) ? 'white' : '#0f172a';
+                }
+            }
+        }
+
+        function resetSensorGrid() {
+            sensors = new Array(SENSOR_COUNT).fill(0);
+            for (let i = 0; i < SENSOR_COUNT; i++) {
+                const cell = document.getElementById(`torso-cell-${i}`);
+                if (cell) {
+                    cell.querySelector('span:first-child').textContent = '0';
+                    cell.style.backgroundColor = '#f1f5f9';
+                    cell.style.color = '#0f172a';
+                }
+            }
+            
+            // Clear metrics
+            peakPressureEl.textContent = '0';
+            avgPressureEl.textContent = '0';
+            totalForceEl.textContent = '0';
+            lastUpdateEl.textContent = '—';
+            dataSourceEl.textContent = '—';
+        }
+
+        // --- Session Management ---
+        async function startSession() {
+            try {
+                const response = await fetch(`${API_BASE}/sessions/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        patient_name: 'Demo Patient',
+                        session_type: 'fitting',
+                        notes: document.getElementById('clinicianNotes').value
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                handleSessionStarted(result);
+                
+                // Send WebSocket message to start recording
+                if (websocket && websocket.readyState === WebSocket.OPEN) {
+                    websocket.send(JSON.stringify({
+                        command: 'start_recording',
+                        session_id: result.session_id
+                    }));
+                }
+                
+            } catch (error) {
+                console.error('Error starting session:', error);
+                alert('Failed to start session. Please check backend connection.');
+            }
+        }
+
+        async function endSession() {
+            if (!currentSession) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/sessions/${currentSession.session_id}/end`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        notes: document.getElementById('clinicianNotes').value
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                handleSessionEnded(result);
+                
+                // Send WebSocket message to stop recording
+                if (websocket && websocket.readyState === WebSocket.OPEN) {
+                    websocket.send(JSON.stringify({
+                        command: 'stop_recording'
+                    }));
+                }
+                
+            } catch (error) {
+                console.error('Error ending session:', error);
+                alert('Failed to end session properly.');
+                // Force end session locally
+                handleSessionEnded({});
+            }
+        }
+
+        function handleSessionStarted(data) {
+            currentSession = data;
+            patientNameEl.textContent = data.patient?.name || 'Demo Patient';
+            sessionTimeEl.textContent = new Date(data.started_at).toLocaleString();
+            
+            startSessionBtn.disabled = true;
+            endSessionBtn.disabled = false;
+            exportCsvBtn.disabled = false;
+            
+            console.log('Session started:', data.session_identifier);
+        }
+
+        function handleSessionEnded(data) {
+            currentSession = null;
+            patientNameEl.textContent = 'Not Started';
+            sessionTimeEl.textContent = '—';
+            
+            startSessionBtn.disabled = false;
+            endSessionBtn.disabled = true;
+            exportCsvBtn.disabled = true;
+            
+            console.log('Session ended');
+        }
+
+        // --- Chart Management ---
+        const ctx = document.getElementById('forceChart').getContext('2d');
+        const chartData = {
+          labels: [],
+          datasets: [{
+            label: 'Total Force', 
+            data: [], 
+            borderWidth: 2, 
+            tension: 0.3, 
+            pointRadius: 0, 
+            borderColor: 'var(--accent)',
+            backgroundColor: 'rgba(14, 165, 164, 0.1)'
+          }]
+        };
+        
+        const forceChart = new Chart(ctx, {
+          type: 'line', 
+          data: chartData,
+          options: { 
+            animation: false, 
+            responsive: true, 
+            maintainAspectRatio: false, 
+            scales: { 
+              y: { beginAtZero: true }, 
+              x: { 
+                display: true, 
+                ticks: { maxTicksLimit: 8 } 
+              } 
+            }, 
+            plugins: { 
+              legend: { display: false } 
+            } 
+          }
+        });
+
+        function addToChart(timestamp, totalForce) {
+            const label = new Date(timestamp).toLocaleTimeString([], { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit'
+            });
+            
+            chartData.labels.push(label);
+            chartData.datasets[0].data.push(totalForce);
+            
+            // Keep only last 60 data points
+            if (chartData.labels.length > 60) {
+                chartData.labels.shift();
+                chartData.datasets[0].data.shift();
+            }
+            
+            forceChart.update('none');
+        }
+
+        // --- Data Export ---
+        async function exportSessionData() {
+            if (!currentSession) {
+                alert('No active session to export');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/sessions/${currentSession.session_id}/export`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `session_${currentSession.session_identifier}_export.csv`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+            } catch (error) {
+                console.error('Error exporting data:', error);
+                alert('Failed to export session data');
+            }
+        }
+
+        // --- AI Integration (Gemini API) ---
+        async function callGeminiAPI(prompt, outputElement) {
+            outputElement.innerHTML = `<p class="animate-pulse">✨ Generating insights...</p>`;
+            
+            // Replace with your Gemini API key
+            const apiKey = "YOUR_GEMINI_API_KEY_HERE";
+            
+            if (!apiKey || apiKey === "YOUR_GEMINI_API_KEY_HERE") {
+                outputElement.innerHTML = `<p class="text-yellow-600 text-center">Please configure your Gemini API key to use AI features.</p>`;
+                return;
+            }
+            
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const payload = { 
+                contents: [{ 
+                    parts: [{ text: prompt }] 
+                }] 
+            };
+            
+            try {
+                const response = await fetch(apiUrl, { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(payload) 
+                });
+                
+                if (!response.ok) throw new Error(`API error: ${response.status}`);
+                
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (text) {
+                    outputElement.innerHTML = `<p class="text-left whitespace-pre-wrap">${text}</p>`;
+                } else {
+                    throw new Error("No content received.");
+                }
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                outputElement.innerHTML = `<p class="text-red-500 text-center">Sorry, could not generate insights. Check API key and connection.</p>`;
+            }
+        }
+        
+        // --- Event Listeners ---
+        connectBtn.addEventListener('click', () => {
+            if (isConnected) {
+                disconnectFromBackend();
+            } else {
+                connectToBackend();
+            }
+        });
+
+        startSessionBtn.addEventListener('click', startSession);
+        endSessionBtn.addEventListener('click', endSession);
+        exportCsvBtn.addEventListener('click', exportSessionData);
+
+        btnGenerateSummary.addEventListener('click', () => {
+            if (sensors.every(s => s === 0)) { 
+                alert('No sensor data available. Please ensure backend is connected and receiving data.'); 
+                return; 
+            }
+            
+            const sensorString = sensors.map((val, i) => `Sensor #${i+1}: ${val} kPa`).join(', ');
+            const prompt = `You are a clinical assistant analyzing real-time pressure data from a 16-sensor spinal orthotic monitoring system. Generate a brief, professional clinical summary (2-3 sentences) highlighting the sensors with the highest pressure and overall pressure distribution pattern. Data: ${sensorString}`;
+            
+            callGeminiAPI(prompt, geminiOutput);
+        });
+
+        btnSuggestAdjustments.addEventListener('click', () => {
+            if (sensors.every(s => s === 0)) { 
+                alert('No sensor data available. Please ensure backend is connected and receiving data.'); 
+                return; 
+            }
+            
+            const sensorString = sensors.map((val, i) => `Sensor #${i+1}: ${val} kPa`).join(', ');
+            const prompt = `You are an expert orthotist analyzing real-time pressure data from a 16-sensor spinal brace monitoring system. Based on the pressure readings, suggest 2-3 specific brace adjustments (e.g., adding padding, adjusting straps, modifying brace contours) to improve patient comfort and therapeutic effectiveness. Provide clear rationale for each suggestion. Format as a bulleted list. Data: ${sensorString}`;
+            
+            callGeminiAPI(prompt, geminiOutput);
+        });
+
+        // --- Initialize Connection Status ---
+        updateConnectionStatus('disconnected');
+        
+        console.log('SpinalAlign Dashboard initialized');
+        console.log('Backend URL:', API_BASE);
+        console.log('WebSocket URL:', WS_URL);
+
+    });
+    </script>
+</body>
+</html>
